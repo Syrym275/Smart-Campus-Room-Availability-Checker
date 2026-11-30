@@ -10,11 +10,11 @@ import {
 import { NOW_MINUTES } from '@/lib/fixtures';
 
 const RANGE_TEXT = `${MIN_MINUTE}–${MAX_MINUTE}`;
-const RANGE_HINT = `minutes after midnight (${RANGE_TEXT})`;
+const RANGE_HINT = `minutes after midnight (${RANGE_TEXT}) or HH:MM, e.g. 630 or 10:30`;
 
 function fieldMessage(state: ParseState): string | null {
-  if (state.kind === 'empty') return 'Enter a whole number of minutes.';
-  if (state.kind === 'invalid') return 'Enter a whole number (no decimals or text).';
+  if (state.kind === 'empty') return 'Enter whole minutes or a time as HH:MM.';
+  if (state.kind === 'invalid') return 'Enter whole minutes (no decimals) or a time as HH:MM.';
   return null;
 }
 

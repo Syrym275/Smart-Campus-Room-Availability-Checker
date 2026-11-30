@@ -4,6 +4,7 @@ import {
   checkRoom,
   formatClock,
   MAX_DURATION,
+  parseMinutes,
 } from '@/lib/availability';
 import { NOW_MINUTES, rooms } from '@/lib/fixtures';
 
@@ -152,5 +153,32 @@ describe('regression: AC and F rules', () => {
     const snapshot = JSON.stringify(A101);
     checkRoom(A101, 700, 750, NOW);
     expect(JSON.stringify(A101)).toBe(snapshot);
+  });
+});
+
+describe('input handling (Assignment 06 review fixes)', () => {
+  it('F1: parseMinutes accepts HH:MM as well as whole minutes', () => {
+    expect(parseMinutes('12:00')).toEqual({ kind: 'ok', value: 720 });
+    expect(parseMinutes('9:05')).toEqual({ kind: 'ok', value: 545 });
+    expect(parseMinutes('24:00')).toEqual({ kind: 'ok', value: 1440 });
+    expect(parseMinutes('630')).toEqual({ kind: 'ok', value: 630 });
+  });
+
+  it('F1: parseMinutes rejects malformed clock text', () => {
+    for (const bad of ['25:00', '12:60', '12:5', '1:2:3', '12:00pm', '24:01']) {
+      expect(parseMinutes(bad)).toEqual({ kind: 'invalid' });
+    }
+  });
+
+  it('F2: a start beyond the day is reported as out of range, not as a wrong order', () => {
+    const r = canBook(5000, 780, NOW, BOOKINGS, false);
+    expect(r.status === 'unavailable' && r.code).toBe('OUT_OF_RANGE');
+    const huge = canBook(Number.POSITIVE_INFINITY, 780, NOW, BOOKINGS, false);
+    expect(huge.status === 'unavailable' && huge.code).toBe('OUT_OF_RANGE');
+  });
+
+  it('F2: NaN is never reported as available', () => {
+    expect(canBook(Number.NaN, 780, NOW, BOOKINGS, false).status).toBe('unavailable');
+    expect(canBook(720, Number.NaN, NOW, BOOKINGS, false).status).toBe('unavailable');
   });
 });

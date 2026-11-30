@@ -54,7 +54,8 @@ export function canBook(
   if (blocked) {
     return { status: 'unavailable', reason: 'The room is blocked.', code: 'BLOCKED' };
   }
-  if (start < MIN_MINUTE || end > MAX_MINUTE) {
+  // Both values must be real numbers inside the day; NaN and Infinity fail this check too.
+  if (!(start >= MIN_MINUTE && start <= MAX_MINUTE && end >= MIN_MINUTE && end <= MAX_MINUTE)) {
     return {
       status: 'unavailable',
       reason: `Times must be between ${MIN_MINUTE} and ${MAX_MINUTE} minutes after midnight.`,
@@ -109,10 +110,15 @@ export type ParseState =
   | { kind: 'invalid' }
   | { kind: 'ok'; value: number };
 
-/** Parse a raw input string into a whole number of minutes, without correcting it. */
+// HH:MM (00:00-23:59, hour may have one digit) or exactly 24:00 for the end of the day.
+const CLOCK_TEXT = /^(?:(24):(00)|([01]?\d|2[0-3]):([0-5]\d))$/;
+
+/** Parse a raw input string (whole minutes or HH:MM) into minutes after midnight, without correcting it. */
 export function parseMinutes(raw: string): ParseState {
   const trimmed = raw.trim();
   if (trimmed === '') return { kind: 'empty' };
+  const clock = CLOCK_TEXT.exec(trimmed);
+  if (clock) return { kind: 'ok', value: clock[1] === '24' ? DAY_MINUTES : Number(clock[3]) * 60 + Number(clock[4]) };
   if (!/^-?\d+$/.test(trimmed)) return { kind: 'invalid' };
   return { kind: 'ok', value: parseInt(trimmed, 10) };
 }
