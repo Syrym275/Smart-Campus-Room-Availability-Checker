@@ -27,3 +27,25 @@ describe('duration boundary (Issue #2)', () => {
     expect(JSON.stringify(room.bookings)).toBe(before);
   });
 });
+
+describe('121-minute message (Issue #1)', () => {
+  it('states the requested length, the excess and the latest allowed end time', () => {
+    const r = canBook(START, START + 121, NOW_MINUTES, room.bookings, false);
+    expect(r.status === 'unavailable' && r.reason).toBe(
+      'The booking is 121 minutes long, which is 1 minute over the 120-minute maximum. Shorten it to end at 14:00 or earlier.',
+    );
+  });
+
+  it('uses the plural for a larger excess', () => {
+    const r = canBook(START, START + 150, NOW_MINUTES, room.bookings, false);
+    expect(r.status === 'unavailable' && r.reason).toBe(
+      'The booking is 150 minutes long, which is 30 minutes over the 120-minute maximum. Shorten it to end at 14:00 or earlier.',
+    );
+  });
+
+  it('does not change the decision or the code', () => {
+    const r = canBook(START, START + 121, NOW_MINUTES, room.bookings, false);
+    expect(r.status).toBe('unavailable');
+    expect(r.status === 'unavailable' && r.code).toBe('TOO_LONG');
+  });
+});

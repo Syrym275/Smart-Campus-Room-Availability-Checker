@@ -77,10 +77,11 @@ export function canBook(
     };
   }
   if (end - start > MAX_DURATION) {
-    const limit = `${MAX_DURATION} minutes`;
+    const length = end - start;
+    const over = length - MAX_DURATION;
     return {
       status: 'unavailable',
-      reason: `The booking is longer than ${limit}. The maximum allowed duration is ${limit}.`,
+      reason: `The booking is ${length} minutes long, which is ${over} minute${over === 1 ? '' : 's'} over the ${MAX_DURATION}-minute maximum. Shorten it to end at ${formatClock(start + MAX_DURATION)} or earlier.`,
       code: 'TOO_LONG',
     };
   }
