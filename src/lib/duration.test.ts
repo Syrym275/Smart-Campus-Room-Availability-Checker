@@ -8,7 +8,10 @@ const START = 720; // 12:00, free
 
 describe('duration boundary (Issue #2)', () => {
   it('0 minutes is rejected', () => {
-    expect(canBook(START, START, NOW_MINUTES, room.bookings, false).status).toBe('unavailable');
+    const r = canBook(START, START, NOW_MINUTES, room.bookings, false);
+    expect(r.status).toBe('unavailable');
+    // the end-after-start check runs before the duration check
+    expect(r.status === 'unavailable' && r.code).toBe('INVALID_ORDER');
   });
 
   it('120 minutes is the longest allowed duration', () => {
@@ -32,15 +35,24 @@ describe('121-minute message (Issue #1)', () => {
   it('states the requested length, the excess and the latest allowed end time', () => {
     const r = canBook(START, START + 121, NOW_MINUTES, room.bookings, false);
     expect(r.status === 'unavailable' && r.reason).toBe(
-      'The booking is 121 minutes long, which is 1 minute over the 120-minute maximum. Shorten it to end at 14:00 or earlier.',
+      'The booking is 121 minutes long, which is 1 minute over the 120-minute maximum. The latest end time for this start is 14:00; other bookings may still apply.',
     );
   });
 
   it('uses the plural for a larger excess', () => {
     const r = canBook(START, START + 150, NOW_MINUTES, room.bookings, false);
     expect(r.status === 'unavailable' && r.reason).toBe(
-      'The booking is 150 minutes long, which is 30 minutes over the 120-minute maximum. Shorten it to end at 14:00 or earlier.',
+      'The booking is 150 minutes long, which is 30 minutes over the 120-minute maximum. The latest end time for this start is 14:00; other bookings may still apply.',
     );
+  });
+
+  it('says other bookings may still apply when the suggested end overlaps one', () => {
+    // 09:01 + 120 = 11:01, which would overlap the 10:00-11:00 booking
+    const r = canBook(541, 662, NOW_MINUTES, room.bookings, false);
+    expect(r.status === 'unavailable' && r.code).toBe('TOO_LONG');
+    expect(r.status === 'unavailable' && r.reason).toContain('The latest end time for this start is 11:01; other bookings may still apply.');
+    const atLimit = canBook(541, 661, NOW_MINUTES, room.bookings, false);
+    expect(atLimit.status === 'unavailable' && atLimit.code).toBe('OVERLAP');
   });
 
   it('does not change the decision or the code', () => {

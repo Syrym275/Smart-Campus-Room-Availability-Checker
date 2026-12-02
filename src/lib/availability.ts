@@ -81,7 +81,7 @@ export function canBook(
     const over = length - MAX_DURATION;
     return {
       status: 'unavailable',
-      reason: `The booking is ${length} minutes long, which is ${over} minute${over === 1 ? '' : 's'} over the ${MAX_DURATION}-minute maximum. Shorten it to end at ${formatClock(start + MAX_DURATION)} or earlier.`,
+      reason: `The booking is ${length} minutes long, which is ${over} minute${over === 1 ? '' : 's'} over the ${MAX_DURATION}-minute maximum. The latest end time for this start is ${formatClock(start + MAX_DURATION)}; other bookings may still apply.`,
       code: 'TOO_LONG',
     };
   }
